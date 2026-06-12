@@ -1,5 +1,6 @@
 const pool = require("../db/db");
 
+const axios = require("axios");
 exports.createLead = async (req, res) => {
   try {
 
@@ -60,6 +61,28 @@ exports.createLead = async (req, res) => {
       );
     }
 
+    // Third-party API integration
+let enrichedNote = notes || "";
+
+try {
+
+  const apiRes =
+    await axios.get(
+      "https://randomuser.me/api/"
+    );
+
+  const randomUser =
+    apiRes.data.results[0];
+
+  enrichedNote +=
+    ` | Suggested Contact: ${randomUser.name.first} ${randomUser.name.last}`;
+
+} catch (error) {
+  console.log(
+    "Third-party API failed"
+  );
+}
+
     // Create lead
     const newLead = await pool.query(
       `INSERT INTO leads
@@ -73,7 +96,7 @@ exports.createLead = async (req, res) => {
         source,
         status || "new",
         assignedAgent.id,
-        notes
+        enrichedNote
       ]
     );
 
