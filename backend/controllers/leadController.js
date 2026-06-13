@@ -112,6 +112,17 @@ try {
       ]
     );
 
+    await pool.query(
+  `INSERT INTO activity_logs
+  (lead_id,action,performed_by)
+  VALUES($1,$2,$3)`,
+  [
+    newLead.rows[0].id,
+    `Lead Assigned to ${assignedAgent.name}`,
+    req.user.id
+  ]
+);
+
     res.status(201).json({
       message: "Lead Created Successfully",
       assigned_to: assignedAgent.name,
@@ -237,6 +248,12 @@ exports.updateLead = async (req, res) => {
       notes
     } = req.body;
 
+    const oldLead =
+  await pool.query(
+    "SELECT * FROM leads WHERE id = $1",
+    [id]
+  );
+
     const updatedLead = await pool.query(
       `UPDATE leads
       SET
@@ -269,7 +286,22 @@ exports.updateLead = async (req, res) => {
         req.user.id
       ]
     );
+    if (
+  oldLead.rows[0].status !==
+  status
+) {
 
+  await pool.query(
+    `INSERT INTO activity_logs
+    (lead_id,action,performed_by)
+    VALUES($1,$2,$3)`,
+    [
+      id,
+      `Status Changed to ${status}`,
+      req.user.id
+    ]
+  );
+}
     res.status(200).json({
       message: "Lead Updated",
       lead: updatedLead.rows[0],
